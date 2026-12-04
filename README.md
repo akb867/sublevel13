@@ -51,6 +51,10 @@ npm run dev
 
 Open the local URL printed by Vite (by default, `http://localhost:5173`). Vite proxies `/api` requests to the backend at `http://localhost:5000`.
 
+## Game audio
+
+Audio assets are served from `frontend/public/assets/audio/`. Typing in puzzle answer fields plays a typing effect; room navigation plays walking and door effects; background music starts when gameplay begins and repeats after five seconds of silence between plays.
+
 ## API
 
 - `GET /api/health` — backend and database status

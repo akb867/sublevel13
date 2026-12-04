@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
@@ -66,6 +66,11 @@ function App() {
   const [authorizationFeedback, setAuthorizationFeedback] = useState("");
   const [authorizationValidationLoading, setAuthorizationValidationLoading] = useState(false);
   const [exitAuthorized, setExitAuthorized] = useState(false);
+  const typingAudioRef = useRef(null);
+  const walkingAudioRef = useRef(null);
+  const doorAudioRef = useRef(null);
+  const backgroundAudioRef = useRef(null);
+  const backgroundMusicActiveRef = useRef(false);
 
   useEffect(() => {
     if (!gameStarted || gameCompleted || gameOver) {
@@ -80,6 +85,64 @@ function App() {
   }, [gameStarted, gameCompleted, gameOver]);
 
   useEffect(() => {
+    const typingAudio = new Audio("/assets/audio/typing.mp3");
+    const walkingAudio = new Audio("/assets/audio/walking.mp3");
+    const doorAudio = new Audio("/assets/audio/door.mp3");
+    const backgroundAudio = new Audio("/assets/audio/background.mp3");
+
+    typingAudio.preload = "auto";
+    walkingAudio.preload = "auto";
+    doorAudio.preload = "auto";
+    backgroundAudio.preload = "metadata";
+    typingAudio.volume = 0.55;
+    walkingAudio.volume = 0.7;
+    doorAudio.volume = 0.8;
+    backgroundAudio.volume = 0.3;
+
+    typingAudioRef.current = typingAudio;
+    walkingAudioRef.current = walkingAudio;
+    doorAudioRef.current = doorAudio;
+    backgroundAudioRef.current = backgroundAudio;
+
+    let silenceTimeoutId;
+    const playBackgroundAfterSilence = () => {
+      if (!backgroundMusicActiveRef.current) {
+        return;
+      }
+
+      silenceTimeoutId = window.setTimeout(() => {
+        if (backgroundMusicActiveRef.current) {
+          playAudio(backgroundAudioRef, "background music");
+        }
+      }, 5000);
+    };
+
+    backgroundAudio.addEventListener("ended", playBackgroundAfterSilence);
+
+    return () => {
+      window.clearTimeout(silenceTimeoutId);
+      backgroundAudio.removeEventListener("ended", playBackgroundAfterSilence);
+      [typingAudio, walkingAudio, doorAudio, backgroundAudio].forEach((audio) => {
+        audio.pause();
+      });
+      backgroundMusicActiveRef.current = false;
+      typingAudioRef.current = null;
+      walkingAudioRef.current = null;
+      doorAudioRef.current = null;
+      backgroundAudioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (gameOver || gameCompleted) {
+      backgroundMusicActiveRef.current = false;
+      if (backgroundAudioRef.current) {
+        backgroundAudioRef.current.pause();
+      }
+    }
+  }, [gameOver, gameCompleted]);
+
+  useEffect(() => {
     if (timeRemaining === 0 && !gameCompleted) {
       setGameOver(true);
     }
@@ -88,11 +151,40 @@ function App() {
   const room = rooms[currentRoom];
   const formattedTime = `${String(Math.floor(timeRemaining / 60)).padStart(2, "0")}:${String(timeRemaining % 60).padStart(2, "0")}`;
 
+  function playAudio(audioRef, label) {
+    const audio = audioRef.current;
+    if (!audio) {
+      return;
+    }
+
+    audio.pause();
+    audio.currentTime = 0;
+    audio.play().catch((error) => {
+      if (error.name !== "AbortError") {
+        console.error(`Unable to play ${label} audio`, error);
+      }
+    });
+  }
+
+  function startGame() {
+    setGameCompleted(false);
+    setGameStarted(true);
+    backgroundMusicActiveRef.current = true;
+    playAudio(backgroundAudioRef, "background music");
+  }
+
+  function handleAnswerChange(setAnswer, event) {
+    playAudio(typingAudioRef, "typing");
+    setAnswer(event.target.value);
+  }
+
   function moveToRoom(roomId) {
     if (roomApproachActive || roomTransitionActive || roomId === currentRoom) {
       return;
     }
 
+    playAudio(doorAudioRef, "door");
+    playAudio(walkingAudioRef, "walking");
     setNotice("");
     setPuzzleOpen(false);
     setSpecimenPuzzleOpen(false);
@@ -352,10 +444,7 @@ function App() {
 
           <button
             type="button"
-            onClick={() => {
-              setGameCompleted(false);
-              setGameStarted(true);
-            }}
+            onClick={startGame}
           >
             Enter Floor
           </button>
@@ -713,7 +802,7 @@ function App() {
               inputMode="numeric"
               autoComplete="off"
               value={puzzleAnswer}
-              onChange={(event) => setPuzzleAnswer(event.target.value)}
+              onChange={(event) => handleAnswerChange(setPuzzleAnswer, event)}
               disabled={keycardAcquired || archiveValidationLoading}
             />
             <button
@@ -752,7 +841,7 @@ function App() {
               inputMode="numeric"
               autoComplete="off"
               value={specimenAnswer}
-              onChange={(event) => setSpecimenAnswer(event.target.value)}
+              onChange={(event) => handleAnswerChange(setSpecimenAnswer, event)}
               disabled={fuseAcquired || specimenValidationLoading}
             />
             <button
@@ -797,7 +886,9 @@ function App() {
               inputMode="numeric"
               autoComplete="off"
               value={authorizationAnswer}
-              onChange={(event) => setAuthorizationAnswer(event.target.value)}
+              onChange={(event) =>
+                handleAnswerChange(setAuthorizationAnswer, event)
+              }
               disabled={exitAuthorized || authorizationValidationLoading}
             />
             <button
