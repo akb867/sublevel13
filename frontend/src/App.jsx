@@ -97,6 +97,7 @@ function App() {
     doorAudio.preload = "auto";
     backgroundAudio.preload = "metadata";
     typingAudio.volume = 0.55;
+    typingAudio.loop = true;
     walkingAudio.volume = 0.7;
     doorAudio.volume = 0.8;
     backgroundAudio.volume = 0.3;
@@ -231,8 +232,31 @@ function App() {
   }
 
   function handleAnswerChange(setAnswer, event) {
-    playAudio(typingAudioRef, "typing");
     setAnswer(event.target.value);
+  }
+
+  function startTypingAudio() {
+    const audio = typingAudioRef.current;
+    if (!audio) {
+      return;
+    }
+
+    audio.currentTime = 0;
+    audio.play().catch((error) => {
+      if (error.name !== "AbortError") {
+        console.error("Unable to play typing audio", error);
+      }
+    });
+  }
+
+  function stopTypingAudio() {
+    const audio = typingAudioRef.current;
+    if (!audio) {
+      return;
+    }
+
+    audio.pause();
+    audio.currentTime = 0;
   }
 
   function moveToRoom(roomId) {
@@ -240,6 +264,7 @@ function App() {
       return;
     }
 
+    stopTypingAudio();
     playAudio(doorAudioRef, "door");
     playAudio(walkingAudioRef, "walking");
     setNotice("");
@@ -274,6 +299,7 @@ function App() {
         ? "ACCESS GRANTED — Laboratory keycard acquired."
         : ""
     );
+    startTypingAudio();
     setPuzzleOpen(true);
   }
 
@@ -318,6 +344,7 @@ function App() {
         ? "STABILIZATION COMPLETE — Emergency fuse acquired."
         : ""
     );
+    startTypingAudio();
     setSpecimenPuzzleOpen(true);
   }
 
@@ -377,6 +404,7 @@ function App() {
         ? "AUTHORIZATION ACCEPTED — Emergency exit unlocked."
         : ""
     );
+    startTypingAudio();
     setAuthorizationPuzzleOpen(true);
   }
 
@@ -868,7 +896,13 @@ function App() {
             >
               {archiveValidationLoading ? "Validating..." : "Submit"}
             </button>
-            <button type="button" onClick={() => setPuzzleOpen(false)}>
+            <button
+              type="button"
+              onClick={() => {
+                stopTypingAudio();
+                setPuzzleOpen(false);
+              }}
+            >
               Close
             </button>
           </form>
@@ -909,7 +943,10 @@ function App() {
             </button>
             <button
               type="button"
-              onClick={() => setSpecimenPuzzleOpen(false)}
+              onClick={() => {
+                stopTypingAudio();
+                setSpecimenPuzzleOpen(false);
+              }}
             >
               Close
             </button>
@@ -956,7 +993,10 @@ function App() {
             </button>
             <button
               type="button"
-              onClick={() => setAuthorizationPuzzleOpen(false)}
+              onClick={() => {
+                stopTypingAudio();
+                setAuthorizationPuzzleOpen(false);
+              }}
             >
               Close
             </button>
