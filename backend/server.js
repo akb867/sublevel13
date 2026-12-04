@@ -7,9 +7,11 @@ const mongoose = require("mongoose");
 const puzzleRouter = require("./routes/puzzles");
 
 const app = express();
-const port = 5000;
+const port = process.env.PORT || 5000;
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({
+  origin: ["http://localhost:5173", process.env.FRONTEND_URL].filter(Boolean)
+}));
 app.use(express.json());
 app.use("/api/puzzles", puzzleRouter);
 
@@ -33,7 +35,7 @@ async function startServer() {
 
     console.log("MongoDB connected to sublevel13");
     app.listen(port, () => {
-      console.log("Sublevel 13 backend running at http://localhost:5000");
+      console.log(`Sublevel 13 backend running on port ${port}`);
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

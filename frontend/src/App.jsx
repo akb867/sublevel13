@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
 const rooms = {
   corridor: {
     title: "Main Corridor",
@@ -137,7 +139,7 @@ function App() {
     setArchiveValidationLoading(true);
 
     try {
-      const response = await fetch("/api/puzzles/records/validate", {
+      const response = await fetch(`${API_BASE_URL}/api/puzzles/records/validate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -181,7 +183,7 @@ function App() {
     setSpecimenValidationLoading(true);
 
     try {
-      const response = await fetch("/api/puzzles/specimen/validate", {
+      const response = await fetch(`${API_BASE_URL}/api/puzzles/specimen/validate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -240,7 +242,7 @@ function App() {
     setAuthorizationValidationLoading(true);
 
     try {
-      const response = await fetch("/api/puzzles/security/validate", {
+      const response = await fetch(`${API_BASE_URL}/api/puzzles/security/validate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
