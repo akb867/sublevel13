@@ -71,6 +71,8 @@ function App() {
   const doorAudioRef = useRef(null);
   const backgroundAudioRef = useRef(null);
   const backgroundMusicActiveRef = useRef(false);
+  const startBackgroundMusicRef = useRef(null);
+  const stopBackgroundMusicRef = useRef(null);
 
   useEffect(() => {
     if (!gameStarted || gameCompleted || gameOver) {
@@ -88,7 +90,7 @@ function App() {
     const typingAudio = new Audio("/assets/audio/typing.mp3");
     const walkingAudio = new Audio("/assets/audio/walking.mp3");
     const doorAudio = new Audio("/assets/audio/door.mp3");
-    const backgroundAudio = new Audio("/assets/audio/background.mp3");
+    const backgroundAudio = new Audio("/assets/audio/background.wav");
 
     typingAudio.preload = "auto";
     walkingAudio.preload = "auto";
@@ -104,41 +106,95 @@ function App() {
     doorAudioRef.current = doorAudio;
     backgroundAudioRef.current = backgroundAudio;
 
+    let playbackTimeoutId;
     let silenceTimeoutId;
-    const playBackgroundAfterSilence = () => {
+
+    function stopBackgroundMusic() {
+      backgroundMusicActiveRef.current = false;
+      window.clearTimeout(playbackTimeoutId);
+      window.clearTimeout(silenceTimeoutId);
+      backgroundAudio.pause();
+      backgroundAudio.currentTime = 0;
+      backgroundAudio.volume = 0.3;
+    }
+
+    function playBackgroundSegment() {
       if (!backgroundMusicActiveRef.current) {
         return;
       }
 
-      silenceTimeoutId = window.setTimeout(() => {
-        if (backgroundMusicActiveRef.current) {
-          playAudio(backgroundAudioRef, "background music");
+      if (backgroundAudio.ended) {
+        backgroundAudio.currentTime = 0;
+      }
+      backgroundAudio.volume = 0.3;
+      backgroundAudio.play().then(() => {
+        if (!backgroundMusicActiveRef.current) {
+          backgroundAudio.pause();
+          return;
         }
-      }, 5000);
+
+        playbackTimeoutId = window.setTimeout(() => {
+          if (!backgroundMusicActiveRef.current) {
+            return;
+          }
+
+          backgroundAudio.pause();
+          silenceTimeoutId = window.setTimeout(playBackgroundSegment, 5000);
+        }, 5000);
+      }).catch((error) => {
+        if (error.name !== "AbortError") {
+          console.error("Unable to play background audio", error);
+        }
+      });
+    }
+
+    function startBackgroundMusic() {
+      stopBackgroundMusic();
+      backgroundMusicActiveRef.current = true;
+      backgroundAudio.volume = 0;
+      backgroundAudio.currentTime = 0;
+      backgroundAudio.play().then(() => {
+        if (!backgroundMusicActiveRef.current) {
+          backgroundAudio.pause();
+          return;
+        }
+
+        playbackTimeoutId = window.setTimeout(() => {
+          if (!backgroundMusicActiveRef.current) {
+            return;
+          }
+
+          backgroundAudio.pause();
+          backgroundAudio.currentTime = 0;
+          playBackgroundSegment();
+        }, 5000);
+      }).catch((error) => {
+        if (error.name !== "AbortError") {
+          console.error("Unable to start background audio", error);
+        }
+      });
     };
 
-    backgroundAudio.addEventListener("ended", playBackgroundAfterSilence);
+    startBackgroundMusicRef.current = startBackgroundMusic;
+    stopBackgroundMusicRef.current = stopBackgroundMusic;
 
     return () => {
-      window.clearTimeout(silenceTimeoutId);
-      backgroundAudio.removeEventListener("ended", playBackgroundAfterSilence);
+      stopBackgroundMusic();
       [typingAudio, walkingAudio, doorAudio, backgroundAudio].forEach((audio) => {
         audio.pause();
       });
-      backgroundMusicActiveRef.current = false;
       typingAudioRef.current = null;
       walkingAudioRef.current = null;
       doorAudioRef.current = null;
       backgroundAudioRef.current = null;
+      startBackgroundMusicRef.current = null;
+      stopBackgroundMusicRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    if (gameOver || gameCompleted) {
-      backgroundMusicActiveRef.current = false;
-      if (backgroundAudioRef.current) {
-        backgroundAudioRef.current.pause();
-      }
+    if ((gameOver || gameCompleted) && stopBackgroundMusicRef.current) {
+      stopBackgroundMusicRef.current();
     }
   }, [gameOver, gameCompleted]);
 
@@ -169,8 +225,9 @@ function App() {
   function startGame() {
     setGameCompleted(false);
     setGameStarted(true);
-    backgroundMusicActiveRef.current = true;
-    playAudio(backgroundAudioRef, "background music");
+    if (startBackgroundMusicRef.current) {
+      startBackgroundMusicRef.current();
+    }
   }
 
   function handleAnswerChange(setAnswer, event) {

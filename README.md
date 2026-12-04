@@ -53,7 +53,7 @@ Open the local URL printed by Vite (by default, `http://localhost:5173`). Vite p
 
 ## Game audio
 
-Audio assets are served from `frontend/public/assets/audio/`. Typing in puzzle answer fields plays a typing effect; room navigation plays walking and door effects; background music starts when gameplay begins and repeats after five seconds of silence between plays.
+Audio assets are served from `frontend/public/assets/audio/`. Typing in puzzle answer fields plays a typing effect; room navigation plays walking and door effects; background music starts after five seconds of silence, then alternates five seconds of audio with five seconds of silence during gameplay.
 
 ## API
 
